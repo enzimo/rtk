@@ -1105,6 +1105,7 @@ pub fn hook_status() -> crate::hooks::hook_check::HookStatus {
     }
 }
 
+#[cfg(test)]
 pub fn is_configured() -> bool {
     let Ok(claude_dir) = resolve_claude_dir() else {
         return false;

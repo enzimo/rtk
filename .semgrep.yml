@@ -78,14 +78,12 @@ rules:
     pattern: ureq::$METHOD(...)
     paths:
       exclude:
-        - /src/core/telemetry.rs
-        - /src/core/telemetry_cmd.rs
         - /src/core/classify.rs
         - /src/core/task_cmd.rs
         - /src/llm_proxy.rs
     message: >
-      ureq usage outside of src/core/telemetry.rs.
-      HTTP calls are restricted to the telemetry module to prevent data exfiltration.
+      ureq usage outside approved HTTP modules.
+      HTTP calls are restricted to prevent unexpected outbound traffic.
     languages: [rust]
     severity: ERROR
 

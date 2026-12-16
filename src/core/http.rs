@@ -18,9 +18,11 @@
 //!   scheme, and matches `NO_PROXY` entries as written: no trimming around commas,
 //!   no CIDR ranges.
 
+#[cfg(any(feature = "engine", test))]
 use std::net::IpAddr;
 use std::time::Duration;
 use ureq::RequestBuilder;
+#[cfg(any(feature = "engine", test))]
 use ureq::http::Uri;
 
 /// The longest a connection may take to open, whatever the request's own deadline.
@@ -32,6 +34,7 @@ const DOWNLOAD_BODY_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 /// Abandons the whole exchange after `timeout` (ureq's `timeout_global`), and the
 /// connection after [`CONNECT_TIMEOUT`] if that comes first.
+#[cfg(any(feature = "engine", test))]
 pub fn global_timeout<B>(request: RequestBuilder<B>, timeout: Duration) -> RequestBuilder<B> {
     skip_proxy_if_local(with_global_timeout(request, timeout))
 }
@@ -153,6 +156,7 @@ fn direct<B>(request: RequestBuilder<B>) -> RequestBuilder<B> {
     request.config().proxy(None).build()
 }
 
+#[cfg(any(feature = "engine", test))]
 fn skip_proxy_if_local<B>(request: RequestBuilder<B>) -> RequestBuilder<B> {
     if request.uri_ref().is_some_and(is_local) {
         direct(request)
@@ -161,6 +165,7 @@ fn skip_proxy_if_local<B>(request: RequestBuilder<B>) -> RequestBuilder<B> {
     }
 }
 
+#[cfg(any(feature = "engine", test))]
 fn is_local(uri: &Uri) -> bool {
     let Some(host) = uri.host() else {
         return false;

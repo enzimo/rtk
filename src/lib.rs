@@ -771,12 +771,6 @@ enum Commands {
     /// Show RTK adoption across Claude Code sessions
     Session {},
 
-    /// Manage telemetry consent and data (RGPD/GDPR)
-    Telemetry {
-        #[command(subcommand)]
-        command: core::telemetry_cmd::TelemetrySubcommand,
-    },
-
     /// Transparent LLM proxy: run rtk-proxy and point AI agents at it
     LlmProxy {
         #[command(subcommand)]
@@ -2511,48 +2505,8 @@ fn require_single_script(subcommand: &str, shell: Option<&str>, command: &[Strin
         .exit();
 }
 
-/// Whether this invocation runs the daily telemetry ping. A parsed
-/// `rtk hook …` command does not: the hook processors run before every
-/// command an agent runs. Neither does `rtk telemetry forget`: the send thread
-/// would outlive the command and could write the ping marker back after
-/// `forget` deleted it. Anything clap rejects (help, version, a passthrough
-/// command) still runs it.
-fn pings_telemetry(parsed: &Result<Cli, clap::Error>) -> bool {
-    !matches!(
-        parsed,
-        Ok(Cli {
-            command: Commands::Hook { .. }
-                | Commands::Telemetry {
-                    command: core::telemetry_cmd::TelemetrySubcommand::Forget,
-                },
-            ..
-        })
-    )
-}
-
-fn meta_command_name(command: &Commands) -> Option<&'static str> {
-    match command {
-        Commands::Gain(..) => Some("gain"),
-        Commands::Discover { .. } => Some("discover"),
-        Commands::Learn { .. } => Some("learn"),
-        Commands::Verify { .. } => Some("verify"),
-        Commands::Init {
-            show: false,
-            uninstall: false,
-            dry_run: false,
-            ..
-        } => Some("init"),
-        _ => None,
-    }
-}
-
 fn run_cli() -> Result<i32> {
     let parsed = try_parse_cli_from(std::env::args_os());
-
-    // Fire-and-forget telemetry ping (1/day, non-blocking)
-    if pings_telemetry(&parsed) {
-        core::telemetry::maybe_ping();
-    }
 
     let cli = match parsed {
         Ok(cli) => cli,
@@ -2584,8 +2538,6 @@ fn run_cli() -> Result<i32> {
     if is_operational_command(&cli.command) {
         hooks::integrity::runtime_check()?;
     }
-
-    let _meta_use = core::tracking::MetaUse(meta_command_name(&cli.command));
 
     let code = match cli.command {
         Commands::Ls { args } => ls::run(&args, cli.verbose)?,
@@ -3210,7 +3162,6 @@ fn run_cli() -> Result<i32> {
                     hooks::init::finalize_filter_trust(global, dry_run, filter_trust)?;
                 }
                 hooks::init::warn_if_rtk_missing(dry_run);
-                hooks::init::ask_telemetry_consent(dry_run)?;
                 if pipeline_code != 0 {
                     return Ok(pipeline_code);
                 }
@@ -3565,11 +3516,6 @@ fn run_cli() -> Result<i32> {
 
         Commands::Session {} => {
             analytics::session_cmd::run(cli.verbose)?;
-            0
-        }
-
-        Commands::Telemetry { command } => {
-            core::telemetry_cmd::run(&command)?;
             0
         }
 
@@ -4733,25 +4679,6 @@ mod tests {
     }
 
     #[test]
-    fn test_meta_command_name_covers_the_counted_commands() {
-        for (args, expected) in [
-            (vec!["rtk", "gain"], Some("gain")),
-            (vec!["rtk", "discover"], Some("discover")),
-            (vec!["rtk", "learn"], Some("learn")),
-            (vec!["rtk", "verify"], Some("verify")),
-            (vec!["rtk", "init", "-g"], Some("init")),
-            (vec!["rtk", "init", "--show"], None),
-            (vec!["rtk", "init", "-g", "--dry-run"], None),
-            (vec!["rtk", "init", "-g", "--uninstall"], None),
-            (vec!["rtk", "git", "status"], None),
-            (vec!["rtk", "bypass", "echo", "hi"], None),
-        ] {
-            let cli = try_parse_cli_from(args.clone()).expect("parses");
-            assert_eq!(meta_command_name(&cli.command), expected, "{args:?}");
-        }
-    }
-
-    #[test]
     fn test_gain_failures_flag_parses() {
         let result = try_parse_cli_from(["rtk", "gain", "--failures"]);
         assert!(result.is_ok());
@@ -5394,44 +5321,6 @@ mod tests {
                 command: HookCommands::Claude
             }
         ));
-    }
-
-    #[test]
-    fn hook_commands_skip_the_telemetry_ping() {
-        for args in [&["rtk", "hook", "claude"][..], &["rtk", "hook", "codex"]] {
-            assert!(
-                !pings_telemetry(&try_parse_cli_from(args)),
-                "{args:?} must not ping"
-            );
-        }
-    }
-
-    #[test]
-    fn telemetry_forget_skips_the_telemetry_ping() {
-        assert!(
-            !pings_telemetry(&try_parse_cli_from(["rtk", "telemetry", "forget"])),
-            "a ping thread started by `forget` could recreate the marker it deletes"
-        );
-    }
-
-    #[test]
-    fn other_invocations_still_run_the_ping() {
-        for args in [
-            &["rtk", "ls"][..],
-            &["rtk", "gain"],
-            &["rtk", "telemetry", "status"],
-            &["rtk", "--help"],
-            &["rtk", "--version"],
-            // Rejected by clap: an unknown command runs through the fallback,
-            // and a hook with a bad flag never reaches the hook processor.
-            &["rtk", "uname", "-s"],
-            &["rtk", "hook", "claude", "--bogus"],
-        ] {
-            assert!(
-                pings_telemetry(&try_parse_cli_from(args)),
-                "{args:?} must ping"
-            );
-        }
     }
 
     #[test]

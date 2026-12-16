@@ -50,6 +50,7 @@ const AGENT_PROBES: &[AgentProbe] = &[
     ("kimi", super::init::instructions_agents::is_kimi_configured),
 ];
 
+#[cfg(test)]
 const CLAUDE_AGENT: &str = "claude";
 
 /// Returns true if at least one supported non-Claude agent has an active hook/plugin configured.
@@ -57,6 +58,7 @@ pub fn is_any_agent_configured() -> bool {
     AGENT_PROBES.iter().any(|(_, probe)| probe())
 }
 
+#[cfg(test)]
 pub fn configured_agents() -> Vec<&'static str> {
     super::init::claude::is_configured()
         .then_some(CLAUDE_AGENT)

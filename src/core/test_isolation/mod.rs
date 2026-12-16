@@ -513,7 +513,6 @@ fn env_var_name(arg: &str) -> Option<String> {
         "DROID_HOME_ENV" => DROID_HOME_ENV,
         "PI_CODING_AGENT_DIR_ENV" => PI_CODING_AGENT_DIR_ENV,
         "REWRITE_HOST_ENV" => crate::hooks::decision::REWRITE_HOST_ENV,
-        "TELEMETRY_DISABLED_ENV" => crate::core::telemetry_cmd::TELEMETRY_DISABLED_ENV,
         _ => return None,
     };
     Some(value.to_string())
