@@ -5,6 +5,30 @@ All notable changes to rtk (Rust Token Killer) will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.0](https://github.com/enzimo/rtk/compare/v0.51.0...v0.52.0) (2026-12-16)
+
+This fork release integrates upstream `develop` through `2219b26bff37f728baf724666fd93a9fce0692d8` (678 commits / 150 PRs since the previous sync) and removes all telemetry.
+
+### Added
+
+- Infrastructure filters for `terraform`, `nix`, `ansible`, and `opentofu`; Angular `ng build` compaction; `git ls-tree`/`ls-files`; Fish script wrapping (`rtk run --shell fish`); guided `rtk init` setup; and Vitest 5 JSON report support.
+- Static `aarch64-unknown-linux-musl` builds and static `.deb`/`.rpm` packaging for both `amd64` and `arm64` in the fork release pipeline, with automated static-linking verification.
+- `mimalloc` (`no_thp`) global allocator on Linux musl builds for both `rtk` and `rtk-proxy`.
+- Windows Git Bash / MSYS2 / Cygwin support in `install.sh` alongside the `RTK_REPO` fork override.
+
+### Changed
+
+- Upgraded core dependencies (`rusqlite`, `ureq`, `toml`, `toml_edit`, `ratatui`, `crossterm`, `sha2`, `quick-xml`, `toon-format`) and added versioned SQLite schema migrations.
+- `rtk-proxy` now trusts system root CAs (`rustls-tls-native-roots`), bounds upstream request deadlines, preserves late streaming error status codes, and auto-relaunches on Windows.
+
+### Removed
+
+- Removed all telemetry code, endpoints, background pings, `rtk telemetry` subcommand, `rtk init` consent prompts, and telemetry-only usage tracking. Legacy `[telemetry]` sections in existing `config.toml` files are ignored.
+
+### Fixed
+
+- Fail-closed hook permission and settings loading, hook integrity checks before fallback execution, `--` forwarding to `rtk rewrite`, OpenCode GUI `PATH` resolution, Windows MSYS exit codes and VT ANSI handling, and numerous command-filter edge cases.
+
 ## [0.51.0](https://github.com/enzimo/rtk/compare/v0.50.0...v0.51.0) (2026-10-22)
 
 This fork release integrates upstream `develop` through `5ab6291365e9d14f486a89d04af6b7da6710105c`, bringing in 399 commits since the previous sync.
