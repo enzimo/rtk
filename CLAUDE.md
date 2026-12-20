@@ -200,3 +200,10 @@ When user provides a numbered plan (QW1-QW4, Phase 1-5, sprint tasks, etc.):
 3. **Never skip or reorder**: If a step is blocked, report it and ask before proceeding
 4. **Track progress**: Use task list (TaskCreate/TaskUpdate) for plans with 3+ steps
 5. **Validate assumptions**: Before starting, verify all referenced file paths exist and working directory is correct
+
+## Template Versioning and Updates
+
+- Run `python3 scripts/template_version.py check` at the start of a new task or session (the check is cached locally for 48 hours; pass `--force` to check upstream immediately).
+- If the status is `UP_TO_DATE`, `SKIPPED`, `SELF_REPO`, or `OFFLINE`, proceed with the user's task without interrupting them.
+- If the status is `UPDATE_AVAILABLE`, summarize the version change, changelog highlights, and affected files, and ask the user whether they want to pull in the updates now (`python3 scripts/template_version.py apply`), skip this version (`python3 scripts/template_version.py skip <version>`), or decide later.
+- Never overwrite project customizations or re-add files the project intentionally removed. Review any reported merge conflicts or manual-review files with the user before committing. See `docs/template-versioning.md`.
